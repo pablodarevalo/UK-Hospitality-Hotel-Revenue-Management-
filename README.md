@@ -30,17 +30,20 @@ To keep the exploratory analysis clear and easy to follow, the SQL scripts are o
 
 ### Objectives
 - Inspect available fields across the star-schema tables (`properties`, `reservations`, `room_types`, `ancillary_spend`, `guests`, `guest_reviews`).
-- Validate row counts and check for duplicate primary keys.
-- Establish the active booking date range for downstream time-based analysis.
-- Identify missing (`NULL`) values in key categorical and date columns.
+- Validate row counts, primary key uniqueness, and booking date coverage.
+- Audit nulls in critical reservation columns, date/stay-duration consistency, and referential integrity.
+- Verify domain values for reservation statuses and full catalog coverage across properties and room types.
 
 ### Key Findings
 
 | Check | Result | Notes |
 | :--- | :--- | :--- |
-| **Total Reservations** | `5,200` | No duplicate `reservation_id` values (`5,200` distinct). |
-| **Booking Date Range** | `2024-07-29` to `2026-10-27` | 2024 and 2026 are partial years; comparisons must use matching timeframes. |
-| **Non-Cancelled Reservations** | `4,322` | Identified via `cancellation_date IS NULL` (`878` total cancellations). |
+| **Total Reservations** | `5,200` | `Checked-Out`: `4,188`, `Cancelled`: `878`, `No-Show`: `134` (no duplicates). |
+| **Booking Date Range** | `2024-07-29` to `2026-10-27` | Partial coverage in 2024 and 2026; use matching windows for YoY comparisons. |
+| **Critical Column Nulls** | `0` | Verified across IDs, dates, status, ADR, gross revenue, commission, and net revenue. |
+| **Date & Stay Consistency** | `0` anomalies | No inverted dates, invalid `nights_stayed`, or `DATEDIFF` mismatches. |
+| **Orphan Records** | `0` | Clean joins across `ancillary_spend`, `guest_reviews`, `guests`, `properties`, and `room_types`. |
+| **Catalog Coverage** | `6/6` properties, `6/6` room types | All catalog entities are actively referenced in `reservations`. |
 | **Guest Records (`guests`)** | `1,531` | `16` records have `nationality` set to `NULL` (exposed using `COUNT(*)`). |
 
 ### Top Guest Nationalities
@@ -51,5 +54,4 @@ To keep the exploratory analysis clear and easy to follow, the SQL scripts are o
 - **Ireland:** 66
 - *Remaining markets + `NULL` (16):* 360
 
-> **Data Quality Note:** Initial checks on `guests.nationality` using `COUNT(nationality)` masked missing values as `0`. Switching to `COUNT(*)` surfaced the **16 `NULL` records**, ensuring accurate totals for downstream segmentation.
-
+> **Data Quality Note:** Initial checks on `guests.nationality` using `COUNT(nationality)` masked missing values as `0`. Switching to `COUNT(*)` surfaced the **16 `NULL` records**, while `reservations` passed all null, date-logic, referential-integrity, and status-domain checks with zero anomalies.
