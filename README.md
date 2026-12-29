@@ -82,3 +82,54 @@ To keep the exploratory analysis clear and easy to follow, the SQL scripts are o
 
 > **Note:** Annual totals cover 130 reservations in 2024, 2,890 in 2025, and 2,180 in 2026 (with 11, 503, and 364 cancellations by cancellation year, respectively). Channel-level breakdown from Query 6 is pending commit.
 
+## Block 3 — Revenue & Channel Economics
+
+**File:** [`sql/03_revenue_analysis.sql`](sql/03_revenue_analysis.sql)
+
+### Objectives
+- Compare realized vs. non-realized room revenue across booking statuses.
+- Evaluate ADR, gross vs. net revenue, and effective commission rates by booking channel.
+- Measure revenue contribution by market segment, property, brand tier, and room type (vs. base rack rate).
+- Quantify ancillary folio spend and its share of total realized revenue.
+
+> **Inclusion Rule:** All realized revenue KPIs filter `booking_status = 'Checked-Out'` (4,188 completed stays).
+
+### Key Findings
+
+#### 1. Realized vs. Non-Realized Revenue (by Status)
+| Status | Reservations | Gross Revenue (GBP) | Commission (GBP) | Net Revenue (GBP) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Checked-Out** | 4,188 | £2,310,259.66 | £170,522.97 | £2,139,736.69 |
+| **No-Show** | 134 | £32,071.68 | £2,400.42 | £29,671.26 |
+| **Cancelled** | 878 | £0.00 | £0.00 | £0.00 |
+
+#### 2. Channel Economics (`Checked-Out`)
+| Booking Channel | Stays | Avg. ADR | Gross Rev. (GBP) | Commission (GBP) | Net Rev. (GBP) | Eff. Commission |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Direct Website** | 1,051 | £247.00 | £609,832.80 | £0.00 | £609,832.80 | 0% |
+| **OTA - Booking.com** | 849 | £256.85 | £500,617.45 | £75,092.52 | £425,524.93 | 15% |
+| **Corporate GDS** | 1,039 | £222.66 | £432,609.89 | £34,608.77 | £398,001.12 | 8% |
+| **OTA - Expedia** | 581 | £253.13 | £357,775.06 | £60,821.68 | £296,953.38 | 17% |
+| **Loyalty Mobile App** | 394 | £261.36 | £234,291.64 | £0.00 | £234,291.64 | 0% |
+| **Phone / Walk-In** | 274 | £263.35 | £175,132.82 | £0.00 | £175,132.82 | 0% |
+
+#### 3. Market Segment Performance (`Checked-Out`)
+| Market Segment | Stays | Avg. ADR | Net Revenue (GBP) | Net Rev. / Stay |
+| :--- | :---: | :---: | :---: | :---: |
+| **Leisure Transient** | 1,931 | £254.35 | £1,188,968.75 | £615.73 |
+| **Corporate Transient** | 1,039 | £222.66 | £398,001.12 | £383.06 |
+| **Weekend Getaway** | 729 | £250.65 | £313,907.89 | £430.60 |
+| **Group / Conference** | 489 | £257.67 | £238,858.93 | £488.46 |
+
+#### 4. Ancillary Spend & Total Realized Revenue Mix (`Checked-Out`)
+- **Net Room Revenue:** £2,139,736.69 (88.15%)
+- **Ancillary Folio Spend:** £287,605.13 (**11.85%**)
+  - **F&B:** £135,678.58 (2,375 charges | avg. £57.13)
+  - **Spa & Leisure:** £69,706.64 (469 charges | avg. £148.63)
+  - **Front Office Upsell:** £54,078.66 (873 charges | avg. £61.95)
+  - **Transport & Parking:** £28,141.25 (801 charges | avg. £35.13)
+- **Total Realized Revenue:** **£2,427,341.82**
+
+#### 5. Top Properties & Room Types Highlights (`Checked-Out`)
+- **Top Revenue Property:** *The Kensington Grand* (£574,471.25 net | 917 stays | £302.45 ADR), while *Cotswolds Manor & Spa* achieved the highest ADR (£325.45) and *Canary Wharf Executive Suites* led in volume (1,005 stays).
+- **Room Type Pricing Power:** Every room category realized an ADR above its base rack rate, ranging from **119.2%** (*Signature Suite*, £500.54 vs. £420 rack) to **124.2%** (*Family Studio*, £298.01 vs. £240 rack).
