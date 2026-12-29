@@ -55,3 +55,30 @@ To keep the exploratory analysis clear and easy to follow, the SQL scripts are o
 - *Remaining markets + `NULL` (16):* 360
 
 > **Data Quality Note:** Initial checks on `guests.nationality` using `COUNT(nationality)` masked missing values as `0`. Switching to `COUNT(*)` surfaced the **16 `NULL` records**, while `reservations` passed all null, date-logic, referential-integrity, and status-domain checks with zero anomalies.
+
+## Block 2 — Demand & Booking Trends
+
+**File:** [`sql/demand_and_booking_trends.sql`](sql/demand_and_booking_trends.sql)
+
+### Objectives
+- Track reservation and cancellation volumes across years (accounting for partial 2024 and 2026 windows).
+- Evaluate like-for-like YoY cancellation rate trends through October 27.
+- Inspect monthly booking seasonality, lead time, length of stay, and cancellation rates by market segment.
+
+### Key Findings
+
+| Segment / Metric | Reservations | Cancellations | Cancellation Rate | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **YoY Comparison (2025 vs. 2026, ≤ Oct 27)** | 2,392 vs. 2,180 | 411 vs. 352 | 17.18% vs. 16.15% | -1.03 pp like-for-like decline. |
+| **Leisure Transient** | 2,411 | 418 | 17.34% | Largest demand segment. |
+| **Corporate Transient** | 1,281 | 204 | 15.93% | Lowest cancellation rate among segments. |
+| **Weekend Getaway** | 903 | 150 | 16.61% | Moderate cancellation exposure. |
+| **Group / Conference** | 605 | 106 | 17.52% | Highest cancellation rate among segments. |
+
+### Stay & Lead Time Summary (by Status)
+- **Checked-Out:** 4,188 reservations | avg. lead time: 21.4 days | avg. stay: 2.2 nights | avg. party size: 1.8
+- **Cancelled:** 878 reservations | avg. lead time: 22.6 days | avg. stay: 2.1 nights | avg. party size: 1.8
+- **No-Show:** 134 reservations | avg. lead time: 23.4 days | avg. stay: 2.1 nights | avg. party size: 1.8
+
+> **Note:** Annual totals cover 130 reservations in 2024, 2,890 in 2025, and 2,180 in 2026 (with 11, 503, and 364 cancellations by cancellation year, respectively). Channel-level breakdown from Query 6 is pending commit.
+
