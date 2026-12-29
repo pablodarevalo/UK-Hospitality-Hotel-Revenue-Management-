@@ -24,75 +24,32 @@ To keep the exploratory analysis clear and easy to follow, the SQL scripts are o
 
 > **Note:** Each SQL file is commented with business questions, inclusion rules, and verified findings. This repository is actively updated as new analytical blocks are completed.
 
-/* =====================================================================
-   BLOCK 1: DATA STRUCTURE & QUALITY AUDIT
-   Purpose: Explore schema fields, row counts, duplicates, date range,
-            and null values across key tables.
-   ===================================================================== */
+## Block 1 — Data Structure & Quality Audit
 
--- 1. Preview available fields in each table
-SELECT * FROM properties LIMIT 5;
-/* Fields: property_id, property_name, brand_tier, city, region, total_rooms, has_spa, has_conference_center, opened_year */
+**File:** [`sql/01_data_audit.sql`](sql/01_data_audit.sql)
 
-SELECT * FROM reservations LIMIT 5;
-/* Fields: reservation_id, property_id, guest_id, room_type_id, booking_date, checkin_date, checkout_date,
-   lead_time_days, nights_stayed, adults, children, booking_channel, market_segment, rate_plan_code,
-   booking_status, cancellation_date, adr_gbp, gross_room_revenue_gbp, channel_commission_gbp, net_room_revenue_gbp */
+### Objectives
+- Inspect available fields across the star-schema tables (`properties`, `reservations`, `room_types`, `ancillary_spend`, `guests`, `guest_reviews`).
+- Validate row counts and check for duplicate primary keys.
+- Establish the active booking date range for downstream time-based analysis.
+- Identify missing (`NULL`) values in key categorical and date columns.
 
-SELECT * FROM room_types LIMIT 5;
-/* Fields: room_type_id, room_type_name, bed_configuration, max_occupancy, room_size_sqm, base_rack_rate_gbp */
+### Key Findings
 
-SELECT * FROM ancillary_spend LIMIT 5;
-/* Fields: folio_charge_id, reservation_id, property_id, guest_id, charge_date, revenue_center, charge_description, amount_gbp */
+| Check | Result | Notes |
+| :--- | :--- | :--- |
+| **Total Reservations** | `5,200` | No duplicate `reservation_id` values (`5,200` distinct). |
+| **Booking Date Range** | `2024-07-29` to `2026-10-27` | 2024 and 2026 are partial years; comparisons must use matching timeframes. |
+| **Non-Cancelled Reservations** | `4,322` | Identified via `cancellation_date IS NULL` (`878` total cancellations). |
+| **Guest Records (`guests`)** | `1,531` | `16` records have `nationality` set to `NULL` (exposed using `COUNT(*)`). |
 
-SELECT * FROM guests LIMIT 5;
-/* Fields: guest_id, guest_name, nationality, loyalty_tier, is_corporate_account, member_since */
+### Top Guest Nationalities
+- **United Kingdom:** 730
+- **United States:** 221
+- **Germany:** 87
+- **France:** 67
+- **Ireland:** 66
+- *Remaining markets + `NULL` (16):* 360
 
-SELECT * FROM guest_reviews LIMIT 5;
-/* Fields: review_id, reservation_id, property_id, guest_id, submitted_date, cleanliness_rating,
-   staff_services_rating, room_comfort_rating, value_for_money_rating, overall_rating, nps_score */
+> **Data Quality Note:** Initial checks on `guests.nationality` using `COUNT(nationality)` masked missing values as `0`. Switching to `COUNT(*)` surfaced the **16 `NULL` records**, ensuring accurate totals for downstream segmentation.
 
-
--- 2. Total reservations and duplicate primary key check
-SELECT 
-    COUNT(*) AS total_rows,
-    COUNT(DISTINCT reservation_id) AS unique_reservations
-FROM reservations;
-/* Finding: 5,200 total rows and 5,200 unique reservation_id values (no duplicates). */
-
-
--- 3. Booking date range (analysis window)
-SELECT
-    MIN(booking_date) AS first_booking,
-    MAX(booking_date) AS last_booking
-FROM reservations;
-/* Finding: Booking dates span from 2024-07-29 to 2026-10-27. */
-
-
--- 4. Reservations by booking year
-SELECT 
-    YEAR(booking_date) AS booking_year,
-    COUNT(*) AS total_reservations
-FROM reservations
-GROUP BY YEAR(booking_date)
-ORDER BY booking_year;
-
-
--- 5. Cancellations by cancellation year (excluding non-cancelled reservations)
-SELECT 
-    YEAR(cancellation_date) AS cancellation_year,
-    COUNT(*) AS total_cancellations
-FROM reservations
-WHERE cancellation_date IS NOT NULL
-GROUP BY YEAR(cancellation_date)
-ORDER BY cancellation_year;
-
-
--- 6. Guest nationality distribution & missing value check
-SELECT 
-    nationality,
-    COUNT(*) AS total_guests
-FROM guests
-GROUP BY nationality
-ORDER BY total_guests DESC;
-/* Note: Using COUNT(*) instead of COUNT(nationality) exposes the actual count of NULL rows. */
