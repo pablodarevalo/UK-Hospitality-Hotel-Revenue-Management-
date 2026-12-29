@@ -164,3 +164,10 @@ To keep the exploratory analysis clear and easy to follow, the SQL scripts are o
 | **Phone / Walk-In** | 98 | 4.22 | 3.91 | 8.01 |
 
 > **Product / CX Takeaway:** Value for money (`3.89`) is the lowest-scoring sub-rating across the portfolio, and over half of respondents (`53.42%`) sit in the Passive NPS band—a clear lever for targeted upsells and service recovery.
+
+## Executive Takeaways & Recommendations
+
+1. **Protect Direct Channel Share:** Direct bookings (`Direct Website`, `Loyalty Mobile App`, and `Phone / Walk-In`) carry **0% commission**, while `OTA - Booking.com` (15%) and `OTA - Expedia` (17%) accounted for **£135,914.20** in commissions combined. Shifting even a small share of repeat OTA guests to direct channels directly improves net margin.
+2. **Focus on Ancillary Growth:** Ancillary spend contributes **11.85%** (**£287,605.13**) of total realized revenue. *F&B* drives volume, while *Spa & Leisure* offers the highest average ticket (**£148.63**)—bundling spa or upsell offers into *Leisure Transient* stays (highest net revenue per stay at **£615.73**) is a clear growth lever.
+3. **Convert Passives into Promoters:** Over half of reviewed guests (**53.42%**) fall in the Passive NPS segment, and *Value for Money* (**3.89**) is the lowest-scoring sub-rating. Targeted service improvements and tailored loyalty perks—especially for *Corporate GDS* guests (lowest value score at **3.83**)—can lift both NPS and repeat direct bookings.
+4. **Maintain Data Hygiene:** While `reservations` passed all null, date-logic, and referential-integrity checks, standardizing the capture of `guests.nationality` (currently **16 `NULL` records**) will keep future market segmentation complete.
