@@ -133,3 +133,34 @@ To keep the exploratory analysis clear and easy to follow, the SQL scripts are o
 #### 5. Top Properties & Room Types Highlights (`Checked-Out`)
 - **Top Revenue Property:** *The Kensington Grand* (£574,471.25 net | 917 stays | £302.45 ADR), while *Cotswolds Manor & Spa* achieved the highest ADR (£325.45) and *Canary Wharf Executive Suites* led in volume (1,005 stays).
 - **Room Type Pricing Power:** Every room category realized an ADR above its base rack rate, ranging from **119.2%** (*Signature Suite*, £500.54 vs. £420 rack) to **124.2%** (*Family Studio*, £298.01 vs. £240 rack).
+## Block 4 — Guest Profile & Experience
+
+**File:** [`sql/04_guests_and_reviews.sql`](sql/04_guests_and_reviews.sql)
+
+### Objectives
+- Profile guests across loyalty tiers and corporate account status.
+- Measure post-stay review coverage on completed stays (`Checked-Out`).
+- Evaluate overall satisfaction, sub-ratings, and NPS segmentation.
+- Compare review scores and NPS across properties, booking channels, and loyalty tiers.
+
+### Key Findings
+
+| Metric / Segment | Value | Notes |
+| :--- | :---: | :--- |
+| **Review Response Rate** | `36.70%` | `1,537` reviewed stays out of `4,188` `Checked-Out` reservations. |
+| **Avg. Overall Rating** | `4.14` | Cleanliness: `4.31` \| Staff: `4.26` \| Comfort: `4.09` \| Value: `3.89`. |
+| **Avg. NPS Score** | `7.95` | Passives: `53.42%` (`821`) \| Promoters: `34.42%` (`529`) \| Detractors: `12.17%` (`187`). |
+| **Top-Rated Property** | *Royal Mile Boutique Hotel* | `4.33` rating \| `8.39` NPS (`216` reviews); *Canary Wharf* leads volume (`350`). |
+| **Top Loyalty Tier (Quality)** | `Platinum` | `4.20` rating \| `8.04` NPS (`431` stays, `£227,271.96` net room revenue). |
+
+#### Guest Satisfaction & NPS by Booking Channel
+| Booking Channel | Reviews | Avg. Rating | Avg. Value | Avg. NPS |
+| :--- | :---: | :---: | :---: | :---: |
+| **Direct Website** | 421 | 4.12 | 3.91 | 7.96 |
+| **Corporate GDS** | 362 | 4.11 | 3.83 | 7.82 |
+| **OTA - Booking.com** | 294 | 4.16 | 3.93 | 8.04 |
+| **OTA - Expedia** | 204 | 4.15 | 3.87 | 8.00 |
+| **Loyalty Mobile App** | 158 | 4.13 | 3.92 | 7.91 |
+| **Phone / Walk-In** | 98 | 4.22 | 3.91 | 8.01 |
+
+> **Product / CX Takeaway:** Value for money (`3.89`) is the lowest-scoring sub-rating across the portfolio, and over half of respondents (`53.42%`) sit in the Passive NPS band—a clear lever for targeted upsells and service recovery.
