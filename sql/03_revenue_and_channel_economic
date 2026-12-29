@@ -1,0 +1,112 @@
+/* ------
+   BLOCK 3: REVENUE & CHANNEL ECONOMICS (MySQL)
+   Purpose: Analyze ADR, gross vs. net room revenue, channel commission
+            impact, lost revenue from cancellations/no-shows, and
+            ancillary folio spend.
+   Inclusion rule: Realized revenue KPIs filter booking_status = 'Checked-Out'.
+   ------ */
+
+-- 1. Overall revenue summary by booking status (realized vs. non-realized)
+SELECT
+    booking_status,
+    COUNT(*) AS total_reservations,
+    ROUND(SUM(gross_room_revenue_gbp), 2) AS total_gross_revenue_gbp,
+    ROUND(SUM(channel_commission_gbp), 2) AS total_commission_gbp,
+    ROUND(SUM(net_room_revenue_gbp), 2) AS total_net_revenue_gbp
+FROM reservations
+GROUP BY booking_status
+ORDER BY total_gross_revenue_gbp DESC;
+
+
+-- 2. Channel economics: ADR, gross vs. net revenue, and commission rate
+SELECT
+    booking_channel,
+    COUNT(*) AS completed_stays,
+    ROUND(AVG(adr_gbp), 2) AS avg_adr_gbp,
+    ROUND(SUM(gross_room_revenue_gbp), 2) AS gross_revenue_gbp,
+    ROUND(SUM(channel_commission_gbp), 2) AS commission_gbp,
+    ROUND(SUM(net_room_revenue_gbp), 2) AS net_revenue_gbp,
+    ROUND((SUM(channel_commission_gbp) / NULLIF(SUM(gross_room_revenue_gbp), 0)) * 100, 2) AS effective_commission_pct
+FROM reservations
+WHERE booking_status = 'Checked-Out'
+GROUP BY booking_channel
+ORDER BY net_revenue_gbp DESC;
+
+
+-- 3. Revenue performance by market segment (realized stays)
+SELECT
+    market_segment,
+    COUNT(*) AS completed_stays,
+    ROUND(AVG(adr_gbp), 2) AS avg_adr_gbp,
+    ROUND(SUM(gross_room_revenue_gbp), 2) AS gross_revenue_gbp,
+    ROUND(SUM(net_room_revenue_gbp), 2) AS net_revenue_gbp,
+    ROUND(SUM(net_room_revenue_gbp) / COUNT(*), 2) AS net_revenue_per_stay_gbp
+FROM reservations
+WHERE booking_status = 'Checked-Out'
+GROUP BY market_segment
+ORDER BY net_revenue_gbp DESC;
+
+
+-- 4. Revenue performance by property & brand tier
+SELECT
+    p.property_id,
+    p.property_name,
+    p.brand_tier,
+    COUNT(*) AS completed_stays,
+    ROUND(AVG(r.adr_gbp), 2) AS avg_adr_gbp,
+    ROUND(SUM(r.gross_room_revenue_gbp), 2) AS gross_revenue_gbp,
+    ROUND(SUM(r.net_room_revenue_gbp), 2) AS net_revenue_gbp
+FROM reservations r
+JOIN properties p ON r.property_id = p.property_id
+WHERE r.booking_status = 'Checked-Out'
+GROUP BY p.property_id, p.property_name, p.brand_tier
+ORDER BY net_revenue_gbp DESC;
+
+
+-- 5. Revenue by room type (ADR vs. base rack rate)
+SELECT
+    rt.room_type_name,
+    COUNT(*) AS completed_stays,
+    ROUND(AVG(rt.base_rack_rate_gbp), 2) AS base_rack_rate_gbp,
+    ROUND(AVG(r.adr_gbp), 2) AS realized_avg_adr_gbp,
+    ROUND((AVG(r.adr_gbp) / NULLIF(AVG(rt.base_rack_rate_gbp), 0)) * 100, 1) AS adr_to_rack_pct,
+    ROUND(SUM(r.net_room_revenue_gbp), 2) AS net_revenue_gbp
+FROM reservations r
+JOIN room_types rt ON r.room_type_id = rt.room_type_id
+WHERE r.booking_status = 'Checked-Out'
+GROUP BY rt.room_type_name
+ORDER BY net_revenue_gbp DESC;
+
+
+-- 6. Ancillary folio spend breakdown by revenue center
+SELECT
+    a.revenue_center,
+    COUNT(*) AS total_charges,
+    ROUND(SUM(a.amount_gbp), 2) AS total_ancillary_gbp,
+    ROUND(AVG(a.amount_gbp), 2) AS avg_charge_gbp
+FROM ancillary_spend a
+JOIN reservations r ON a.reservation_id = r.reservation_id
+WHERE r.booking_status = 'Checked-Out'
+GROUP BY a.revenue_center
+ORDER BY total_ancillary_gbp DESC;
+
+
+-- 7. Total revenue mix: Net room revenue vs. ancillary spend (completed stays)
+WITH room_rev AS (
+    SELECT SUM(net_room_revenue_gbp) AS total_net_room_gbp
+    FROM reservations
+    WHERE booking_status = 'Checked-Out'
+),
+ancillary_rev AS (
+    SELECT SUM(a.amount_gbp) AS total_ancillary_gbp
+    FROM ancillary_spend a
+    JOIN reservations r ON a.reservation_id = r.reservation_id
+    WHERE r.booking_status = 'Checked-Out'
+)
+SELECT
+    ROUND(rr.total_net_room_gbp, 2) AS net_room_revenue_gbp,
+    ROUND(ar.total_ancillary_gbp, 2) AS ancillary_revenue_gbp,
+    ROUND(rr.total_net_room_gbp + ar.total_ancillary_gbp, 2) AS total_realized_revenue_gbp,
+    ROUND((ar.total_ancillary_gbp / NULLIF(rr.total_net_room_gbp + ar.total_ancillary_gbp, 0)) * 100, 2) AS ancillary_share_pct
+FROM room_rev rr
+CROSS JOIN ancillary_rev ar;
