@@ -1,0 +1,93 @@
+/* =====================================================================
+   BLOCK 4: GUEST PROFILE & EXPERIENCE (MySQL)
+   Purpose: Analyze guest loyalty tiers, corporate accounts, review
+            coverage, sub-ratings, NPS, and satisfaction across
+            properties, room types, and booking channels.
+   ===================================================================== */
+
+-- 1. Guest loyalty tier & corporate account breakdown
+SELECT
+    COALESCE(loyalty_tier, 'Unknown') AS loyalty_tier,
+    is_corporate_account,
+    COUNT(*) AS total_guests
+FROM guests
+GROUP BY COALESCE(loyalty_tier, 'Unknown'), is_corporate_account
+ORDER BY total_guests DESC;
+
+
+-- 2. Review coverage across completed stays (Checked-Out)
+SELECT
+    COUNT(DISTINCT r.reservation_id) AS completed_stays,
+    COUNT(DISTINCT gr.reservation_id) AS reviewed_stays,
+    ROUND((COUNT(DISTINCT gr.reservation_id) / NULLIF(COUNT(DISTINCT r.reservation_id), 0)) * 100, 2) AS review_response_rate_pct
+FROM reservations r
+LEFT JOIN guest_reviews gr ON r.reservation_id = gr.reservation_id
+WHERE r.booking_status = 'Checked-Out';
+
+
+-- 3. Overall satisfaction & sub-ratings averages
+SELECT
+    COUNT(*) AS total_reviews,
+    ROUND(AVG(overall_rating), 2) AS avg_overall_rating,
+    ROUND(AVG(cleanliness_rating), 2) AS avg_cleanliness,
+    ROUND(AVG(staff_service_rating), 2) AS avg_staff_service,
+    ROUND(AVG(room_comfort_rating), 2) AS avg_room_comfort,
+    ROUND(AVG(value_for_money_rating), 2) AS avg_value_for_money,
+    ROUND(AVG(nps_score), 2) AS avg_nps_score
+FROM guest_reviews;
+
+
+-- 4. NPS segmentation (Promoters 9-10, Passives 7-8, Detractors <= 6)
+SELECT
+    CASE
+        WHEN nps_score >= 9 THEN 'Promoter'
+        WHEN nps_score >= 7 THEN 'Passive'
+        ELSE 'Detractor'
+    END AS nps_segment,
+    COUNT(*) AS reviews_count,
+    ROUND((COUNT(*) / (SELECT COUNT(*) FROM guest_reviews)) * 100, 2) AS share_pct
+FROM guest_reviews
+GROUP BY nps_segment
+ORDER BY reviews_count DESC;
+
+
+-- 5. Ratings & NPS by property
+SELECT
+    p.property_id,
+    p.property_name,
+    p.brand_tier,
+    COUNT(gr.review_id) AS reviews_count,
+    ROUND(AVG(gr.overall_rating), 2) AS avg_overall_rating,
+    ROUND(AVG(gr.nps_score), 2) AS avg_nps_score
+FROM guest_reviews gr
+JOIN properties p ON gr.property_id = p.property_id
+GROUP BY p.property_id, p.property_name, p.brand_tier
+ORDER BY avg_overall_rating DESC;
+
+
+-- 6. Ratings & NPS by booking channel
+SELECT
+    r.booking_channel,
+    COUNT(gr.review_id) AS reviews_count,
+    ROUND(AVG(gr.overall_rating), 2) AS avg_overall_rating,
+    ROUND(AVG(gr.value_for_money_rating), 2) AS avg_value_for_money,
+    ROUND(AVG(gr.nps_score), 2) AS avg_nps_score
+FROM guest_reviews gr
+JOIN reservations r ON gr.reservation_id = r.reservation_id
+GROUP BY r.booking_channel
+ORDER BY reviews_count DESC;
+
+
+-- 7. Guest revenue & review scores by loyalty tier
+SELECT
+    COALESCE(g.loyalty_tier, 'Unknown') AS loyalty_tier,
+    COUNT(DISTINCT r.reservation_id) AS completed_stays,
+    ROUND(SUM(r.net_room_revenue_gbp), 2) AS net_room_revenue_gbp,
+    ROUND(AVG(gr.overall_rating), 2) AS avg_overall_rating,
+    ROUND(AVG(gr.nps_score), 2) AS avg_nps_score
+FROM reservations r
+JOIN guests g ON r.guest_id = g.guest_id
+LEFT JOIN guest_reviews gr ON r.reservation_id = gr.reservation_id
+WHERE r.booking_status = 'Checked-Out'
+GROUP BY COALESCE(g.loyalty_tier, 'Unknown')
+ORDER BY net_room_revenue_gbp DESC;
